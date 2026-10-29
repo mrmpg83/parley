@@ -31,8 +31,11 @@
     </style>
 <body style="padding: 20px;">
     <textarea id="chat-log" cols="100" rows="15" style="width: 100%;font-size: 24px;border-radius: 8px;padding: 10px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;"></textarea><br>
-    <input id="chat-message-input" type="text" size="100" style="width: 100%;font-size: 24px;border-radius: 8px;padding: 10px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;"><br>
-    <input id="chat-message-submit" type="button" value="Send" style="font-size: 24px; padding: 10px 20px; border-radius: 8px; cursor: pointer;">
+    <div style="display: flex; gap: 10px; margin-top: 10px;border: 3px solid #5e5c5c;width: 100%;padding: 10px;border-radius: 8px;">
+        <input id="chat-message-input" type="text" size="100" style="font-size: 24px;border-radius: 8px;padding: 10px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;border: greenyellow dotted 2px;">
+        <input id="chat-message-submit" type="button" value="Send" style="font-size: 24px; padding: 10px 20px; border-radius: 8px; cursor: pointer;">
+    </div>
+
     {{ room_name|json_script:"room-name" }}
     <script src="{% static 'reconnecting-websocket.js' %}"></script>
     <script>
