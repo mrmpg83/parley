@@ -99,6 +99,10 @@
 
         chatSocket.onmessage = function(e) {
             const data = JSON.parse(e.data);
+            if (data.error) {
+                document.querySelector('#chat-log').value += 'سیستم: ' + data.error + '\n';
+                return;
+            }
             for (let i = data['message'].length-1; i >= 0; i--) {
                 displayMessage(data.message[i]);
             }

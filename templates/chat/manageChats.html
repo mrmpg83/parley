@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت اتاق‌های گفتگو</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 24px; }
+        .chat-list { max-width: 900px; margin: auto; }
+        .chat-room { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ddd; }
+        .room-name { font-weight: 600; min-width: 160px; }
+        .room-status { color: #555; }
+        form { display: inline; }
+        button { padding: 7px 12px; cursor: pointer; }
+        .delete-button { color: #a00; }
+    </style>
+</head>
+<body>
+    <section class="chat-list">
+        <h2>مدیریت اتاق‌های گفتگو</h2>
+        <p><a href="{% url 'index' %}">بازگشت به صفحه اصلی</a></p>
+        {% if chat_rooms %}
+            {% for chat_room in chat_rooms %}
+                <div class="chat-room">
+                    <span class="room-name">
+                        {% if not chat_room.is_closed %}
+                            <a href="{% url 'room' room_name=chat_room.room_name %}">{{ chat_room.room_name }}</a>
+                        {% else %}
+                            {{ chat_room.room_name }}
+                        {% endif %}
+                    </span>
+                    <span class="room-status">
+                        {% if chat_room.is_closed %}بسته موقت{% else %}باز{% endif %}
+                    </span>
+                    <form method="post" action="{% url 'set_chat_room_closed' room_name=chat_room.room_name %}">
+                        {% csrf_token %}
+                        {% if chat_room.is_closed %}
+                            <input type="hidden" name="action" value="reopen">
+                            <button type="submit">بازگشایی</button>
+                        {% else %}
+                            <input type="hidden" name="action" value="close">
+                            <button type="submit">بستن موقت</button>
+                        {% endif %}
+                    </form>
+                    <form method="post"
+                          action="{% url 'delete_chat_room' room_name=chat_room.room_name %}"
+                          onsubmit="return confirm('اتاق، همه پیام‌ها و فایل‌های پیوست آن برای همیشه حذف می‌شوند. ادامه می‌دهید؟');">
+                        {% csrf_token %}
+                        <button class="delete-button" type="submit">حذف اتاق</button>
+                    </form>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>هنوز گفتگویی در پایگاه داده ثبت نشده است.</p>
+        {% endif %}
+    </section>
+</body>
+</html>

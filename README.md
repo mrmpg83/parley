@@ -19,6 +19,7 @@ Available now:
 
 - Real-time messaging over WebSocket (ASGI, served by Daphne)
 - Chat rooms: join any room by name at `/chat/<room_name>/`
+- Administrators can temporarily close or reopen rooms and permanently delete a room with its messages and attachments
 - Messages are stored in the database; the last 10 messages load when you join a room
 - Upload files, images, and videos up to 25 MB per file; image and video previews appear in chat
 - Attachments are available to signed-in users through authenticated download links
@@ -111,6 +112,8 @@ The client sends JSON commands:
 ```
 
 Attachments are uploaded as `multipart/form-data` to `/chat/<room_name>/upload/` using the `file` field and the signed-in user's session. The resulting message is broadcast to the room over Channels. Each attachment's `attachment_url` points to an authenticated download endpoint.
+
+Administrators can manage rooms from the **مدیریت اتاق‌های گفتگو** link on the index page. Closing a room blocks page access, WebSocket connections, new messages, and attachment uploads until it is reopened. Deleting a room permanently deletes its messages and uploaded attachment files.
 
 ## Configuration
 

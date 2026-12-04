@@ -4,12 +4,12 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
-from .models import message
+from .models import ChatRoom, message
 from .serialalizers import messageSerializer
 import json
 
@@ -55,11 +55,14 @@ def index(request):
         'username': request.user.username,
         'is_admin': is_admin,
         'chat_rooms': (
-            message.objects.order_by('room_name')
+            message.objects.filter(author=request.user)
+            .exclude(
+                room_name__in=ChatRoom.objects.filter(is_closed=True)
+                .values_list('room_name', flat=True)
+            )
+            .order_by('room_name')
             .values_list('room_name', flat=True)
             .distinct()
-            if is_admin
-            else ()
         ),
     }
     return render(request, 'Chat/index.html', context)
@@ -68,6 +71,10 @@ def index(request):
 def room(request, room_name):
     if not request.user.is_authenticated:
         return redirect('login')
+
+    chat_room, _ = ChatRoom.objects.get_or_create(room_name=room_name)
+    if chat_room.is_closed:
+        return render(request, 'Chat/room_closed.html', status=403)
 
     username = request.user.username
     context = {
@@ -80,6 +87,12 @@ def room(request, room_name):
 @login_required
 @require_POST
 def upload_attachment(request, room_name):
+    chat_room = ChatRoom.objects.filter(room_name=room_name).first()
+    if chat_room is None:
+        raise Http404('اتاق گفتگو پیدا نشد.')
+    if chat_room.is_closed:
+        return JsonResponse({'error': 'این اتاق موقتاً بسته است.'}, status=403)
+
     uploaded_file = request.FILES.get('file')
     if uploaded_file is None:
         return JsonResponse({'error': 'یک فایل انتخاب کنید.'}, status=400)
@@ -132,3 +145,59 @@ def download_attachment(request, message_id):
     )
     response['X-Content-Type-Options'] = 'nosniff'
     return response
+
+
+def manageChats(request):
+    if not request.user.is_authenticated or not request.user.is_staff:
+        return HttpResponseForbidden()
+
+    existing_room_names = message.objects.values_list('room_name', flat=True).distinct()
+    for room_name in existing_room_names:
+        ChatRoom.objects.get_or_create(room_name=room_name)
+
+    chat_rooms = ChatRoom.objects.all()
+    context = {
+        'chat_rooms': chat_rooms,
+    }
+    return render(request, 'Chat/manageChats.html', context)
+
+
+@login_required
+@require_POST
+def set_chat_room_closed(request, room_name):
+    if not request.user.is_staff:
+        return HttpResponseForbidden()
+
+    try:
+        chat_room = ChatRoom.objects.get(room_name=room_name)
+    except ChatRoom.DoesNotExist as exc:
+        raise Http404('اتاق گفتگو پیدا نشد.') from exc
+
+    action = request.POST.get('action')
+    if action not in {'close', 'reopen'}:
+        return JsonResponse({'error': 'عملیات نامعتبر است.'}, status=400)
+
+    chat_room.is_closed = action == 'close'
+    chat_room.save(update_fields=['is_closed'])
+    return redirect('manage_chats')
+
+
+@login_required
+@require_POST
+def delete_chat_room(request, room_name):
+    if not request.user.is_staff:
+        return HttpResponseForbidden()
+
+    try:
+        chat_room = ChatRoom.objects.get(room_name=room_name)
+    except ChatRoom.DoesNotExist as exc:
+        raise Http404('اتاق گفتگو پیدا نشد.') from exc
+
+    room_messages = message.objects.filter(room_name=room_name)
+    for room_message in room_messages.iterator():
+        if room_message.attachment:
+            room_message.attachment.storage.delete(room_message.attachment.name)
+
+    room_messages.delete()
+    chat_room.delete()
+    return redirect('manage_chats')

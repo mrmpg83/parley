@@ -5,7 +5,7 @@ from django.urls import reverse
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 
-from .models import message
+from .models import ChatRoom, message
 from .views import MAX_ATTACHMENT_SIZE
 
 
@@ -13,6 +13,7 @@ class AttachmentTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username='alice')
         self.client.force_login(self.user)
+        ChatRoom.objects.create(room_name='room_1')
         self.addCleanup(self._delete_test_attachments)
 
     def _delete_test_attachments(self):
