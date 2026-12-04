@@ -11,7 +11,7 @@
 
 ## About
 
-An open-source web application built on **Django** and **Django Channels**, using **WebSocket** for real-time communication. The goal is a solid, reusable foundation for real-time features (chat first, file sharing next) that anyone can run, study and extend.
+An open-source web application built on **Django** and **Django Channels**, using **WebSocket** for real-time communication. Chat messages support file, image, and video attachments.
 
 ## Features
 
@@ -20,6 +20,8 @@ Available now:
 - Real-time messaging over WebSocket (ASGI, served by Daphne)
 - Chat rooms: join any room by name at `/chat/<room_name>/`
 - Messages are stored in the database; the last 10 messages load when you join a room
+- Upload files, images, and videos up to 25 MB per file; image and video previews appear in chat
+- Attachments are available to signed-in users through authenticated download links
 - Auto-reconnecting WebSocket client
 - Simple username-only login for development (no password)
 - Django admin at `/admin/`
@@ -108,6 +110,8 @@ The client sends JSON commands:
 {"message": [{"author": "alice", "content": "Hello!", "timestamp": "2026-10-29T08:15:30.123456Z"}]}
 ```
 
+Attachments are uploaded as `multipart/form-data` to `/chat/<room_name>/upload/` using the `file` field and the signed-in user's session. The resulting message is broadcast to the room over Channels. Each attachment's `attachment_url` points to an authenticated download endpoint.
+
 ## Configuration
 
 Settings live in `djangoChannels/settings.py` and are currently tuned for local development. Before any real deployment, review at least:
@@ -129,7 +133,7 @@ They were written before the login step was added and likely need updating (see 
 
 ## Roadmap
 
-- [ ] File sharing in rooms (upload, download, size and type limits)
+- [x] File sharing in rooms (uploads up to 25 MB, authenticated downloads)
 - [ ] Real authentication; use the authenticated user for every WebSocket message
 - [ ] Read settings from environment variables
 - [ ] Redis channel layer for multi-process deployments

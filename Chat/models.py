@@ -7,7 +7,10 @@ user = get_user_model()
 class message(models.Model):
     room_name = models.CharField(max_length=255, db_index=True, default='general')
     author = models.ForeignKey(user, on_delete=models.CASCADE)
-    content = models.TextField()
+    content = models.TextField(blank=True)
+    attachment = models.FileField(upload_to='chat_attachments/%Y/%m/%d/', blank=True)
+    attachment_name = models.CharField(max_length=255, blank=True)
+    attachment_type = models.CharField(max_length=100, blank=True)
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:

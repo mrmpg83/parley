@@ -13,9 +13,12 @@ SECRET_KEY = 'django-insecure-f^o=7aq1-u#=hvw22zq7w-490m*o7o#txx+0l3kop$sw10woz7
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'testserver' , 'slacker-scrutiny-pretended.ngrok-free.dev']
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'testserver' , 'slacker-scrutiny-pretended.ngrok-free.dev','10.245','10.58.5.192' ,'10.245.148.192','10.162.45.192']
 CSRF_TRUSTED_ORIGINS = [
     'https://slacker-scrutiny-pretended.ngrok-free.dev',
+    'http://10.162.45.192:8000',
+    'http://10.162.45.192',
+    'http://10.245.148.192'
 ]
 
 
@@ -122,6 +125,8 @@ STATIC_URL = 'static/'
 STATICFILS_DIRS=[
     os.path.join(BASE_DIR , 'static')
 ]
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration

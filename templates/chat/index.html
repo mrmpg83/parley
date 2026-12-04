@@ -1,16 +1,87 @@
 <!DOCTYPE html>
-<html>
+<html lang="fa" dir="rtl">
 <head>
     <meta charset="utf-8"/>
     <title>Chat Rooms</title>
 </head>
+<style>
+    *{
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    input{
+        padding: 10px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+    }
+    
+    .header{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        background-color: #f1f1f1;
+        border-bottom: 1px solid #ccc;
+    }
+    section{
+        width: fit-content;
+        padding: 20px;
+        height: max-content;
+        margin: 50px auto;
+    }
+    .room-selection{
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background-color: #f9f9f9;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+    .room-input{
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .chat-list{
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background-color: #f9f9f9;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+</style>
 <body>
-    <p>Welcome, {{ username }}.</p>
-    <a href="{% url 'logout' %}">Logout</a>
-    <br><br>
-    What chat room would you like to enter?<br>
-    <input id="room-name-input" type="text" size="100"><br>
-    <input id="room-name-submit" type="button" value="Enter">
+    <header class="header">
+        <p>Welcome, {{ username }}.</p>
+        <a href="{% url 'logout' %}">Logout</a>
+    </header>
+
+    <section class="room-selection">
+        <h2>نام اتاق گفتگوی مورد نظر خود را وارد کنید:</h2>
+        <div class="room-input">
+            <input id="room-name-input" type="text" size="100">
+            <input id="room-name-submit" type="button" value="ورود به اتاق">
+        </div>
+    </section>
+
+    {% if is_admin %}
+    <section class="chat-list">
+        <h2>اتاق‌های گفتگوی موجود</h2>
+        {% if chat_rooms %}
+            <ul>
+                {% for chat_name in chat_rooms %}
+                    <li><a href="{% url 'room' room_name=chat_name %}">{{ chat_name }}</a></li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>هنوز گفتگویی در پایگاه داده ثبت نشده است.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+
 
     <script>
         document.querySelector('#room-name-input').focus();

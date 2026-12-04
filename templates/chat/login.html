@@ -1,16 +1,32 @@
 <!DOCTYPE html>
-<html>
+<html lang="fa" dir="rtl">
 <head>
     <meta charset="utf-8"/>
     <title>Login</title>
 </head>
+<style>
+    *{
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .box{
+        width: 100%;
+        max-width: 500px;
+        display: grid;
+        margin: auto;
+        gap: 20px;
+
+    }
+</style>
 <body>
-    <h2>Test login</h2>
-    <form method="post">
+    <div style="display: flex;flex-direction: column;justify-content: center; padding: 20px;background: linear-gradient(45deg , #459eda , #37c9c1);max-width: 600px;margin: auto;margin-top: 80px;border-radius: 10px;box-shadow: 0 0 10px 4px #000;">
+    <h2 style="margin: auto;">ورود به سامانه</h2>
+    <form method="post" class="box">
         {% csrf_token %}
-        <label for="username">Username:</label>
-        <input id="username" name="username" type="text" required>
-        <button type="submit">Login</button>
+        <label for="username"></label>
+        <input id="username" style="width: 100%;max-width: 500px; padding: 20px; height: 20px; border-radius: 14px;border: none;margin: auto;" placeholder="نام کاربری دلخواه:"  name="username" type="text" required>
+        <button type="submit" style="max-width: 200px;width: 100%;margin: auto;background: linear-gradient(80deg , #fd00db , #3cff00);font-size: large;color: white;border-radius: 20px;box-shadow: 0 0 14px 5px #3cff00;">ثبت نام</button>
     </form>
+    </div>
+
 </body>
 </html>

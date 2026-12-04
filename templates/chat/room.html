@@ -7,20 +7,25 @@
 </head>
 <style>
     body {
-        
+        background: linear-gradient(to right, #ffecd2, rgb(252, 182, 159));
         padding: 20px;
     }
+    textarea {
+        background:#00000000;
+        border: none;
+    }
     #chat-log {
-        width: 100%;
+        width: 90%;
         font-size: 24px;
         border-radius: 8px;
-        background-color: #f0f0f0;
+        background-color: #f0f0f000;
     }
     #chat-message-input {
-        width: 95%;
+        width: 90%;
         font-size: 24px;
         border-radius: 8px;
         padding: 10px;
+
     }
     #chat-message-submit {
         font-size: 24px;
@@ -28,13 +33,52 @@
         border-radius: 8px;
         cursor: pointer;
     }
+    #attachment-log {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 16px;
+        color: white;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    #attachment-log img,
+    #attachment-log video {
+        display: block;
+        max-width: min(100%, 480px);
+        max-height: 360px;
+        margin-top: 6px;
+    }
+    #attachment-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        padding: 10px;
+        border: 3px solid #5e5c5c;
+        border-radius: 8px;
+        color: white;
+    }
+    #attachment-status {
+        flex-basis: 100%;
+    }
     </style>
 <body style="padding: 20px;">
-    <textarea id="chat-log" cols="100" rows="15" style="width: 100%;font-size: 24px;border-radius: 8px;padding: 10px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;"></textarea><br>
-    <div style="display: flex; gap: 10px; margin-top: 10px;border: 3px solid #5e5c5c;width: 100%;padding: 10px;border-radius: 8px;">
-        <input id="chat-message-input" type="text" size="100" style="font-size: 24px;border-radius: 8px;padding: 10px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;border: greenyellow dotted 2px;">
-        <input id="chat-message-submit" type="button" value="Send" style="font-size: 24px; padding: 10px 20px; border-radius: 8px; cursor: pointer;">
+    <div style="background:linear-gradient(150deg , #c50404 , #000000);width: 100%;padding: 10px;border-radius: 8px;">
+         <textarea id="chat-log" cols="100" rows="15" style="width: 90%;font-size: 24px;border-radius: 8px;padding: 10px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;"></textarea><br>
+         <div id="attachment-log" aria-live="polite"></div>
+         <div style="display: flex; gap: 10px; margin-top: 10px;border: 3px solid #5e5c5c;padding: 10px;border-radius: 8px;">
+             <input id="chat-message-input" type="text" size="100" style="font-size: 24px;border-radius: 8px;padding: 10px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;border: greenyellow dotted 2px;">
+             <input id="chat-message-submit" type="button" value="Send" style="font-size: 24px; padding: 10px 20px; border-radius: 8px; cursor: pointer;">
+         </div>
+         <form id="attachment-form" action="{% url 'upload_attachment' room_name=room_name %}" method="post" enctype="multipart/form-data">
+             {% csrf_token %}
+             <input id="attachment-input" type="file" name="file" required>
+             <button id="attachment-submit" type="submit">ارسال فایل</button>
+             <span id="attachment-status" role="status" aria-live="polite"></span>
+         </form>
     </div>
+
 
     {{ room_name|json_script:"room-name" }}
     <script src="{% static 'reconnecting-websocket.js' %}"></script>
@@ -55,10 +99,8 @@
 
         chatSocket.onmessage = function(e) {
             const data = JSON.parse(e.data);
-            
-            
             for (let i = data['message'].length-1; i >= 0; i--) {
-                document.querySelector('#chat-log').value += (data.message[i].author + ': ' + data.message[i].content + '\n');
+                displayMessage(data.message[i]);
             }
         };
 
@@ -84,6 +126,68 @@
             }));
             messageInputDom.value = '';
         };
+
+        function displayMessage(message) {
+            const log = document.querySelector('#chat-log');
+            const attachmentLog = document.querySelector('#attachment-log');
+            const attachmentName = message.attachment_name;
+            log.value += message.author + ': ' + (message.content || '') +
+                (attachmentName ? ' [' + attachmentName + ']' : '') + '\n';
+
+            if (!message.attachment_url) {
+                return;
+            }
+
+            const item = document.createElement('div');
+            const link = document.createElement('a');
+            link.href = message.attachment_url;
+            link.textContent = message.author + ': ' + attachmentName;
+            link.style.color = 'white';
+            item.appendChild(link);
+
+            if (message.is_image) {
+                const image = document.createElement('img');
+                image.src = message.attachment_url + '?inline=1';
+                image.alt = attachmentName;
+                item.appendChild(image);
+            } else if (message.attachment_type.startsWith('video/')) {
+                const video = document.createElement('video');
+                video.src = message.attachment_url + '?inline=1';
+                video.controls = true;
+                item.appendChild(video);
+            }
+            attachmentLog.appendChild(item);
+        }
+
+        const attachmentForm = document.querySelector('#attachment-form');
+        attachmentForm.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const submitButton = document.querySelector('#attachment-submit');
+            const status = document.querySelector('#attachment-status');
+            submitButton.disabled = true;
+            status.textContent = 'در حال ارسال...';
+
+            try {
+                const response = await fetch(attachmentForm.action, {
+                    method: 'POST',
+                    body: new FormData(attachmentForm),
+                    headers: {
+                        'X-CSRFToken': attachmentForm.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    credentials: 'same-origin'
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || 'ارسال فایل ناموفق بود.');
+                }
+                document.querySelector('#attachment-input').value = '';
+                status.textContent = 'فایل ارسال شد.';
+            } catch (error) {
+                status.textContent = error.message;
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
     </script>
 </body>
 </html>
